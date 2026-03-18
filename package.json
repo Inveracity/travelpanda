@@ -8,5 +8,10 @@
   },
   "peerDependencies": {
     "typescript": "^5"
+  },
+  "dependencies": {
+    "hono": "^4.12.8",
+    "ollama": "^0.6.3",
+    "puppeteer-core": "^24.39.1"
   }
 }
