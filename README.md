@@ -1,15 +1,15 @@
 # travelpanda
 
-To install dependencies:
+```sh
 
-```bash
 bun install
-```
 
-To run:
+# Start both containers
+docker compose up -d
 
-```bash
+# Pull the model into the bound local volume (one-time, ~6 GB)
+docker compose exec ollama ollama pull qwen3.5:9b
+
+# Start the app
 bun run index.ts
 ```
-
-This project was created using `bun init` in bun v1.3.10. [Bun](https://bun.com) is a fast all-in-one JavaScript runtime.

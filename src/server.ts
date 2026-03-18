@@ -47,6 +47,11 @@ export const app = new Hono();
 
 app.use("*", cors());
 
+// Health check — useful for verifying the server is up before debugging further
+app.get("/api/health", (c) =>
+    c.json({ status: "ok", ollamaHost: process.env["OLLAMA_HOST"] ?? "http://localhost:11434" })
+);
+
 // Serve static files from /public
 app.use("/*", serveStatic({ root: "./public" }));
 
@@ -72,10 +77,14 @@ app.post("/api/chat", async (c) => {
     const sessionId = incomingSessionId ?? randomUUID();
     const session = getOrCreateSession(sessionId);
 
+    console.log(`[server] POST /api/chat — sessionId=${sessionId} message="${message.trim().slice(0, 80)}"`);
+
     // Push the user message into history
     session.messages.push({ role: "user", content: message.trim() });
 
     // Stream SSE response
+    const abortController = new AbortController();
+
     return new Response(
         new ReadableStream({
             async start(controller) {
@@ -86,22 +95,35 @@ app.post("/api/chat", async (c) => {
                     controller.enqueue(encoder.encode(line));
                 };
 
+                console.log(`[server] SSE stream opened for sessionId=${sessionId}`);
                 try {
                     await runAgentLoop(
                         session.messages,
                         TOOLS,
                         toolHandlers,
-                        send
+                        send,
+                        abortController.signal
                     );
                 } catch (err) {
-                    send({
-                        type: "error",
-                        content:
-                            err instanceof Error ? err.message : "Unknown error occurred",
-                    });
+                    if ((err as Error)?.name === "AbortError") {
+                        console.log(`[server] Request aborted for sessionId=${sessionId}`);
+                    } else {
+                        console.error(`[server] runAgentLoop threw:`, err);
+                        send({
+                            type: "error",
+                            content:
+                                err instanceof Error ? err.message : "Unknown error occurred",
+                        });
+                    }
                 } finally {
+                    console.log(`[server] SSE stream closing for sessionId=${sessionId}`);
                     controller.close();
                 }
+            },
+            cancel() {
+                // Fires when the client closes the connection (cancel button / navigation)
+                console.log(`[server] Client disconnected, aborting sessionId=${sessionId}`);
+                abortController.abort();
             },
         }),
         {

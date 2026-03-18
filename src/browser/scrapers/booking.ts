@@ -62,15 +62,24 @@ export async function scrapeBooking(
 
     return withPage(async (page) => {
         try {
+            // Visit the homepage first so Booking.com's bot-challenge JS can run
+            // and set its session cookie (_abck / cf_clearance). Without this,
+            // the search-results page renders only the shell — no hotel cards.
+            await page.goto("https://www.booking.com/", {
+                waitUntil: "domcontentloaded",
+                timeout: 30_000,
+            });
+            await sleep(3_000); // let challenge JS execute and redirect
+
             await navigate(page, searchUrl);
 
             // Wait for at least one property card to render
             await page
-                .waitForSelector('[data-testid="property-card"]', { timeout: 15_000 })
+                .waitForSelector('[data-testid="property-card"]', { timeout: 25_000 })
                 .catch(() => null); // don't throw if cards never appear
 
             // Give JS a moment to finish populating prices
-            await sleep(1_200);
+            await sleep(2_000);
 
             const raw = await page.evaluate(() => {
                 const cards = Array.from(
@@ -120,14 +129,19 @@ export async function scrapeBooking(
                 .filter((r) => r.name.length > 0)
                 .slice(0, 12)
                 .map((r): HotelListing => {
-                    const price = parsePrice(r.price) ?? 0;
+                    const totalPrice = parsePrice(r.price) ?? 0;
+                    // Booking.com shows total stay price — divide by nights
+                    const checkIn = new Date(params.checkin);
+                    const checkOut = new Date(params.checkout);
+                    const nights = Math.max(1, Math.round((checkOut.getTime() - checkIn.getTime()) / 86_400_000));
+                    const pricePerNight = totalPrice > 0 ? Math.round(totalPrice / nights) : 0;
                     // Rating on Booking is usually "8.5\nExcellent" — take first number
                     const ratingMatch = r.rating.match(/[\d.]+/);
                     const rating = ratingMatch ? parseFloat(ratingMatch[0]) : undefined;
                     return {
                         name: r.name,
                         url: r.url || searchUrl,
-                        pricePerNight: price,
+                        pricePerNight,
                         currency: "USD",
                         rating,
                         location: r.location,

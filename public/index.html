@@ -312,6 +312,25 @@
             opacity: 0.85;
         }
 
+        #cancel-btn {
+            display: none;
+            background: transparent;
+            border: 1px solid var(--red);
+            color: var(--red);
+            border-radius: var(--radius);
+            padding: 10px 16px;
+            font-size: 14px;
+            font-weight: 600;
+            cursor: pointer;
+            height: 44px;
+            white-space: nowrap;
+            transition: background 0.15s;
+        }
+
+        #cancel-btn:hover {
+            background: rgba(248, 113, 113, 0.1);
+        }
+
         /* ---- Empty state ---- */
         #empty-state {
             flex: 1;
@@ -367,6 +386,7 @@
 
     <div id="input-area">
         <textarea id="user-input" placeholder="Ask about hotels, pricing, availability…" rows="1"></textarea>
+        <button id="cancel-btn">■ Stop</button>
         <button id="send-btn">Send</button>
     </div>
 
@@ -374,6 +394,7 @@
         // ---- State ----
         let sessionId = null;
         let isStreaming = false;
+        let activeAbort = null; // AbortController for the current request
 
         marked.setOptions({ breaks: true, gfm: true });
 
@@ -381,6 +402,7 @@
         const messagesEl = document.getElementById('messages');
         const inputEl = document.getElementById('user-input');
         const sendBtn = document.getElementById('send-btn');
+        const cancelBtn = document.getElementById('cancel-btn');
         const clearBtn = document.getElementById('clear-btn');
         const emptyState = document.getElementById('empty-state');
 
@@ -399,6 +421,7 @@
         });
 
         sendBtn.addEventListener('click', sendMessage);
+        cancelBtn.addEventListener('click', cancelStream);
         clearBtn.addEventListener('click', clearChat);
 
         // ---- Helpers ----
@@ -452,7 +475,16 @@
         function setLoading(loading) {
             isStreaming = loading;
             sendBtn.disabled = loading;
+            sendBtn.style.display = loading ? 'none' : '';
+            cancelBtn.style.display = loading ? '' : 'none';
             inputEl.disabled = loading;
+        }
+
+        function cancelStream() {
+            if (activeAbort) {
+                activeAbort.abort();
+                activeAbort = null;
+            }
         }
 
         // ---- Main send logic ----
@@ -466,6 +498,9 @@
             setLoading(true);
             appendUserMessage(text);
 
+            activeAbort = new AbortController();
+            const signal = activeAbort.signal;
+
             let bubble = createAssistantBubble();
             let rawMarkdown = '';
             let firstToken = true;
@@ -475,6 +510,7 @@
                     method: 'POST',
                     headers: { 'Content-Type': 'application/json' },
                     body: JSON.stringify({ sessionId, message: text }),
+                    signal,
                 });
 
                 if (!res.ok) {
@@ -532,8 +568,13 @@
                 }
 
             } catch (err) {
-                bubble.innerHTML = `<span style="color:var(--red)">Connection error: ${escapeHtml(err.message)}</span>`;
+                if (err.name === 'AbortError') {
+                    bubble.innerHTML = `<span style="color:var(--text-dim)">■ Stopped.</span>`;
+                } else {
+                    bubble.innerHTML = `<span style="color:var(--red)">Connection error: ${escapeHtml(err.message)}</span>`;
+                }
             } finally {
+                activeAbort = null;
                 setLoading(false);
                 inputEl.focus();
                 scrollToBottom();

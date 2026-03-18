@@ -1,6 +1,14 @@
-import puppeteer, { type Browser, type Page } from "puppeteer-core";
+import puppeteerExtra from "puppeteer-extra";
+import StealthPlugin from "puppeteer-extra-plugin-stealth";
+import type { Browser, Page } from "puppeteer-core";
 
-const LIGHTPANDA_WS = process.env.LIGHTPANDA_WS ?? "ws://localhost:9222";
+puppeteerExtra.use(StealthPlugin());
+
+// BROWSER_WS selects the CDP backend:
+//   ws://localhost:9223/chrome?token=localdev  → browserless/chrome (real Chromium, default)
+//   ws://localhost:9222                        → Lightpanda (lightweight, experimental)
+const BROWSER_WS =
+    process.env.BROWSER_WS ?? "ws://localhost:9223/chrome?token=localdev";
 
 // ---------------------------------------------------------------------------
 // Singleton browser connection
@@ -21,9 +29,9 @@ export async function getBrowser(): Promise<Browser> {
     if (_connecting && _connectPromise) return _connectPromise;
 
     _connecting = true;
-    _connectPromise = puppeteer
-        .connect({ browserWSEndpoint: LIGHTPANDA_WS })
-        .then((b) => {
+    _connectPromise = puppeteerExtra
+        .connect({ browserWSEndpoint: BROWSER_WS })
+        .then((b: Browser) => {
             _browser = b;
             _connecting = false;
             _connectPromise = null;
@@ -34,15 +42,15 @@ export async function getBrowser(): Promise<Browser> {
 
             return b;
         })
-        .catch((err) => {
+        .catch((err: unknown) => {
             _connecting = false;
             _connectPromise = null;
             throw new Error(
-                `Could not connect to Lightpanda at ${LIGHTPANDA_WS}: ${err instanceof Error ? err.message : String(err)}`
+                `Could not connect to browser at ${BROWSER_WS}: ${err instanceof Error ? err.message : String(err)}`
             );
         });
 
-    return _connectPromise;
+    return _connectPromise as Promise<Browser>;
 }
 
 /**
@@ -74,7 +82,7 @@ export async function withPage<T>(
         userAgent:
             "Mozilla/5.0 (Windows NT 10.0; Win64; x64) " +
             "AppleWebKit/537.36 (KHTML, like Gecko) " +
-            "Chrome/124.0.0.0 Safari/537.36",
+            "Chrome/146.0.7680.80 Safari/537.36",
         platform: "Win32",
     });
     await cdp.detach();
@@ -87,10 +95,12 @@ export async function withPage<T>(
 }
 
 /**
- * Navigate to a URL and wait for the network to settle.
+ * Navigate to a URL.
+ * Uses `domcontentloaded` — SPAs like Booking.com and Hotels.com are always
+ * polling so `networkidle2` never fires and causes timeouts.
  */
 export async function navigate(page: Page, url: string): Promise<void> {
-    await page.goto(url, { waitUntil: "networkidle2", timeout: 30_000 });
+    await page.goto(url, { waitUntil: "domcontentloaded", timeout: 30_000 });
 }
 
 /**
