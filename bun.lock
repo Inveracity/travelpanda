@@ -10,7 +10,7 @@
         "puppeteer-core": "^24.39.1",
       },
       "devDependencies": {
-        "@types/bun": "latest",
+        "@types/bun": "^1.3.10",
       },
       "peerDependencies": {
         "typescript": "^5",
