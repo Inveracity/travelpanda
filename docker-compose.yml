@@ -5,5 +5,29 @@ services:
     ports:
       - "9222:9222"
     restart: unless-stopped
-    # Lightpanda serves the CDP WebSocket on 0.0.0.0:9222 inside the container
-    command: serve --host 0.0.0.0 --port 9222
+    # The image's ENTRYPOINT is `tini --`, so we must include the full binary
+    # name here — `serve` alone fails because tini tries to exec it directly.
+    command: lightpanda serve --host 0.0.0.0 --port 9222
+
+  ollama:
+    image: ollama/ollama:latest
+    container_name: travelpanda-ollama
+    ports:
+      - "11434:11434"
+    volumes:
+      # Model weights and config are stored in the project directory so they
+      # survive container rebuilds without a re-download. This folder is
+      # gitignored — it can be several GB depending on the model.
+      - ./ollama-data:/root/.ollama
+    restart: unless-stopped
+    deploy:
+      resources:
+        reservations:
+          devices:
+            - driver: nvidia
+              count: all
+              capabilities: [gpu]
+    # ─────────────────────────────────────────────────────────────────────────
+    #
+    # After first `docker compose up -d`, pull the model once:
+    #   docker compose exec ollama ollama pull qwen3.5:9b

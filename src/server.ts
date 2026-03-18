@@ -4,6 +4,9 @@ import { cors } from "hono/cors";
 import { randomUUID } from "node:crypto";
 import type { Message } from "ollama";
 import { runAgentLoop, type ToolHandlers } from "./agent/loop.ts";
+import { TOOLS } from "./agent/tools.ts";
+import { buildPricingMatrix } from "./tools/build-matrix.ts";
+import { searchHotels } from "./tools/search-hotels.ts";
 import type { SSEEvent } from "./types/index.ts";
 
 // ---------------------------------------------------------------------------
@@ -28,35 +31,13 @@ function getOrCreateSession(id: string): Session {
 }
 
 // ---------------------------------------------------------------------------
-// Tool stubs — Phase 4 will replace these with real implementations
+// Tool handlers wired to real implementations
 // ---------------------------------------------------------------------------
 
 const toolHandlers: ToolHandlers = {
-    search_hotels: async (args) => {
-        return {
-            status: "stub",
-            message: "Hotel search tool is not yet implemented. Phase 3 will add real scrapers.",
-            args,
-        };
-    },
-    get_hotel_details: async (args) => {
-        return {
-            status: "stub",
-            message: "Hotel details tool is not yet implemented.",
-            args,
-        };
-    },
-    build_pricing_matrix: async (args) => {
-        return {
-            status: "stub",
-            message: "Pricing matrix tool is not yet implemented.",
-            args,
-        };
-    },
+    search_hotels: searchHotels,
+    build_pricing_matrix: buildPricingMatrix,
 };
-
-// No tools registered for Phase 1 — agent will only converse
-const phaseOneTools: never[] = [];
 
 // ---------------------------------------------------------------------------
 // Hono app
@@ -108,7 +89,7 @@ app.post("/api/chat", async (c) => {
                 try {
                     await runAgentLoop(
                         session.messages,
-                        phaseOneTools,
+                        TOOLS,
                         toolHandlers,
                         send
                     );

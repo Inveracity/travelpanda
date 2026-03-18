@@ -4,7 +4,9 @@ import type { SSEEvent } from "../types/index.ts";
 
 const MODEL = "qwen3.5:9b";
 
-const ollama = new Ollama({ host: "http://localhost:11434" });
+const ollama = new Ollama({
+    host: process.env["OLLAMA_HOST"] ?? "http://localhost:11434",
+});
 
 /**
  * A callback invoked for each SSE event produced during the agent loop.
