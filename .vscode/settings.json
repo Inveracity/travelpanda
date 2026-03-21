@@ -1,0 +1,12 @@
+{
+	"files.insertFinalNewline": true,
+	"editor.detectIndentation": false,
+	"editor.formatOnSave": true,
+	"explorer.sortOrderLexicographicOptions": "upper",
+	"biome.lsp.bin": "./ui/node_modules/@biomejs/cli-linux-x64/biome",
+	"biome.configurationPath": "./ui/biome.json",
+	"js/ts.experimental.useTsgo": true,
+	"[typescript]": {
+		"editor.defaultFormatter": "vscode.typescript-language-features"
+	}
+}

@@ -1,13 +1,13 @@
 services:
-  lightpanda:
-    image: lightpanda/browser:nightly
-    container_name: travelpanda-lightpanda
-    ports:
-      - "9222:9222"
-    restart: unless-stopped
-    # The image's ENTRYPOINT is `tini --`, so we must include the full binary
-    # name here — `serve` alone fails because tini tries to exec it directly.
-    command: lightpanda serve --host 0.0.0.0 --port 9222
+  # lightpanda:
+  #   image: lightpanda/browser:nightly
+  #   container_name: travelpanda-lightpanda
+  #   ports:
+  #     - "9222:9222"
+  #   restart: unless-stopped
+  #   # The image's ENTRYPOINT is `tini --`, so we must include the full binary
+  #   # name here — `serve` alone fails because tini tries to exec it directly.
+  #   command: lightpanda serve --host 0.0.0.0 --port 9222
 
   chrome:
     image: ghcr.io/browserless/chrome:latest

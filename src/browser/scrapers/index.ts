@@ -13,38 +13,41 @@ export type { HotelListing };
  * sources: ["booking.com", "hotels.com"]
  */
 export async function searchAllSites(
-    params: SearchParams
+	params: SearchParams,
 ): Promise<HotelListing[]> {
-    const activeSites = params.sites ?? ["booking.com", "hotels.com"];
+	const activeSites = params.sites ?? [
+		"booking.com",
+		//"hotels.com" focusing on booking.com for now
+	];
 
-    const tasks: Promise<HotelListing[]>[] = [];
+	const tasks: Promise<HotelListing[]>[] = [];
 
-    if (activeSites.includes("booking.com")) {
-        tasks.push(scrapeBooking(params));
-    }
-    if (activeSites.includes("hotels.com")) {
-        tasks.push(scrapeHotelsCom(params));
-    }
+	if (activeSites.includes("booking.com")) {
+		tasks.push(scrapeBooking(params));
+	}
+	if (activeSites.includes("hotels.com")) {
+		tasks.push(scrapeHotelsCom(params));
+	}
 
-    const results = await Promise.allSettled(tasks);
+	const results = await Promise.allSettled(tasks);
 
-    const merged: HotelListing[] = [];
-    for (const result of results) {
-        if (result.status === "fulfilled") {
-            merged.push(...result.value);
-        } else {
-            console.error("[scrapers] task rejected:", result.reason);
-        }
-    }
+	const merged: HotelListing[] = [];
+	for (const result of results) {
+		if (result.status === "fulfilled") {
+			merged.push(...result.value);
+		} else {
+			console.error("[scrapers] task rejected:", result.reason);
+		}
+	}
 
-    // Deduplicate by lowercased name + location so the same hotel from both
-    // sites doesn't appear twice. Keep the first (lowest price typically wins
-    // since Booking usually returns results sorted by price).
-    const seen = new Set<string>();
-    return merged.filter((h) => {
-        const key = `${h.name.toLowerCase()}|${h.location.toLowerCase()}`;
-        if (seen.has(key)) return false;
-        seen.add(key);
-        return true;
-    });
+	// Deduplicate by lowercased name + location so the same hotel from both
+	// sites doesn't appear twice. Keep the first (lowest price typically wins
+	// since Booking usually returns results sorted by price).
+	const seen = new Set<string>();
+	return merged.filter((h) => {
+		const key = `${h.name.toLowerCase()}|${h.location.toLowerCase()}`;
+		if (seen.has(key)) return false;
+		seen.add(key);
+		return true;
+	});
 }

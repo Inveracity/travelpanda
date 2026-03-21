@@ -372,7 +372,7 @@
         <span class="logo">🐼</span>
         <h1>TravelPanda</h1>
         <span class="subtitle">AI Hotel Research &amp; Pricing</span>
-        <button id="clear-btn">Clear Chat</button>
+        <button type="button" id="clear-btn">Clear Chat</button>
     </header>
 
     <div id="messages">
@@ -386,8 +386,8 @@
 
     <div id="input-area">
         <textarea id="user-input" placeholder="Ask about hotels, pricing, availability…" rows="1"></textarea>
-        <button id="cancel-btn">■ Stop</button>
-        <button id="send-btn">Send</button>
+        <button type="button" id="cancel-btn">■ Stop</button>
+        <button type="button" id="send-btn">Send</button>
     </div>
 
     <script>
@@ -409,7 +409,7 @@
         // ---- Auto-resize textarea ----
         inputEl.addEventListener('input', () => {
             inputEl.style.height = 'auto';
-            inputEl.style.height = Math.min(inputEl.scrollHeight, 140) + 'px';
+            inputEl.style.height = `${Math.min(inputEl.scrollHeight, 140)}px`;
         });
 
         // ---- Send on Enter (Shift+Enter = newline) ----
