@@ -17,7 +17,7 @@ export async function searchAllSites(
 ): Promise<HotelListing[]> {
 	const activeSites = params.sites ?? [
 		"booking.com",
-		//"hotels.com" focusing on booking.com for now
+		"hotels.com",
 	];
 
 	const tasks: Promise<HotelListing[]>[] = [];

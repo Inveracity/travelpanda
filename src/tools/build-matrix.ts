@@ -1,5 +1,6 @@
 import { searchAllSites } from "../browser/scrapers/index.ts";
 import type { BudgetTier, HotelListing, SearchParams } from "../types/index.ts";
+import { storeUrls } from "./url-cache.ts";
 
 // ---------------------------------------------------------------------------
 // Types
@@ -100,7 +101,9 @@ export async function buildPricingMatrix(
 		}
 		const guests = params.guestCounts[i];
 		if (guests === undefined) return;
-		result.value.slice(0, 12).forEach((hotel) => {
+		const batch = result.value.slice(0, 12);
+		storeUrls(batch);
+		batch.forEach((hotel) => {
 			if (!matrix.has(hotel.name)) {
 				matrix.set(hotel.name, new Map());
 				hotelOrder.push(hotel.name);

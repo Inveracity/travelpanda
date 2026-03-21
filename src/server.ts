@@ -6,6 +6,7 @@ import type { Message } from "ollama";
 import { runAgentLoop, type ToolHandlers } from "./agent/loop.ts";
 import { TOOLS } from "./agent/tools.ts";
 import { buildPricingMatrix } from "./tools/build-matrix.ts";
+import { getHotelLink } from "./tools/get-hotel-link.ts";
 import { searchHotels } from "./tools/search-hotels.ts";
 import type { SSEEvent } from "./types/index.ts";
 
@@ -37,6 +38,7 @@ function getOrCreateSession(id: string): Session {
 const toolHandlers: ToolHandlers = {
 	search_hotels: searchHotels,
 	build_pricing_matrix: buildPricingMatrix,
+	get_hotel_link: getHotelLink,
 };
 
 // ---------------------------------------------------------------------------

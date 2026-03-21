@@ -1,5 +1,6 @@
 import { searchAllSites } from "../browser/scrapers/index.ts";
 import type { BudgetTier, HotelListing, SearchParams } from "../types/index.ts";
+import { storeUrls } from "./url-cache.ts";
 
 export async function searchHotels(
 	args: Record<string, unknown>,
@@ -28,9 +29,12 @@ export async function searchHotels(
 		return [];
 	}
 
+	const top10 = results.slice(0, 10);
+
+	// Cache URLs before stripping them so they can be retrieved on demand.
+	storeUrls(top10);
+
 	// Return at most 10 results to keep the context window manageable.
 	// Strip the URL — booking.com links are very long and waste context tokens.
-	return results
-		.slice(0, 10)
-		.map(({ url: _url, ...rest }) => rest) as HotelListing[];
+	return top10.map(({ url: _url, ...rest }) => rest) as HotelListing[];
 }

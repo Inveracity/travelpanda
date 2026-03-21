@@ -94,4 +94,31 @@ export const TOOLS: Tool[] = [
 			},
 		},
 	},
+	{
+		type: "function",
+		function: {
+			name: "get_hotel_link",
+			description:
+				"Retrieve the booking URL for a specific hotel that was returned by a previous search. " +
+				"Use this when the user asks for a link or wants to visit the hotel's booking page. " +
+				"The hotel must have been found in a prior search_hotels or build_pricing_matrix call.",
+			parameters: {
+				type: "object",
+				properties: {
+					name: {
+						type: "string",
+						description:
+							"Exact or approximate hotel name as shown in search results.",
+					},
+					source: {
+						type: "string",
+						description:
+							"Optional site to narrow the match — 'booking.com' or 'hotels.com'. " +
+							"Omit to return the first match across all sources.",
+					},
+				},
+				required: ["name"],
+			},
+		},
+	},
 ];
