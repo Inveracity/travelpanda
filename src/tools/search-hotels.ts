@@ -28,6 +28,9 @@ export async function searchHotels(
 		return [];
 	}
 
-	// Return at most 10 results to keep the context window manageable
-	return results.slice(0, 10);
+	// Return at most 10 results to keep the context window manageable.
+	// Strip the URL — booking.com links are very long and waste context tokens.
+	return results
+		.slice(0, 10)
+		.map(({ url: _url, ...rest }) => rest) as HotelListing[];
 }
