@@ -2,7 +2,7 @@ import type { ChatResponse, Message, Tool } from "ollama";
 import { Ollama } from "ollama";
 import type { SSEEvent } from "../types/index.ts";
 
-const MODEL = "qwen3.5:9b";
+const MODEL = "qwen3.5:4b";
 const OLLAMA_HOST = process.env.OLLAMA_HOST ?? "http://localhost:11434";
 
 console.log(`[loop] Ollama host: ${OLLAMA_HOST}`);
